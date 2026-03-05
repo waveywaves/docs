@@ -170,6 +170,29 @@ The following environment variables will be automatically added to the attestati
 
 A link to the CircleCI build will be recorded in the control plane too, during initialization.
 
+### `TEKTON_PIPELINE`
+
+The following environment variables will be automatically added to the attestation. The Tekton runner discovers all metadata natively from the K8s API pod labels and ServiceAccount namespace file — no env var wiring is needed in the Pipeline YAML.
+
+**Required** (always resolved):
+
+- `TEKTON_TASKRUN_NAME` — from `tekton.dev/taskRun` pod label (falls back to hostname derivation)
+- `TEKTON_NAMESPACE` — from ServiceAccount namespace file
+
+**Optional** (included when available):
+
+- `TEKTON_TASK_NAME` — from `tekton.dev/task` pod label (absent with inline `taskSpec`)
+- `TEKTON_PIPELINE_NAME` — from `tekton.dev/pipeline` pod label (only in Pipeline TaskRuns)
+- `TEKTON_PIPELINERUN_NAME` — from `tekton.dev/pipelineRun` pod label (only in Pipeline TaskRuns)
+- `TEKTON_PIPELINE_TASK_NAME` — from `tekton.dev/pipelineTask` pod label (only in Pipeline TaskRuns)
+- `HOSTNAME` — from environment variable
+
+A `tekton://` URI (or Tekton Dashboard link if `TEKTON_DASHBOARD_URL` is set) will be recorded in the control plane during initialization.
+
+:::note
+For Tier 2 metadata discovery (pod labels), the TaskRun ServiceAccount needs `get` permission on pods in its namespace. If RBAC is not configured, the runner gracefully degrades to Tier 1 (hostname and namespace only).
+:::
+
 :::tip
 Remember, if all the **env variables** that you need are not defined in the context, you can extend such list via the `envAllowList` option.
 :::
