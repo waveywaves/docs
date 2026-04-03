@@ -100,6 +100,12 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
+# Validate that the installation path exists
+if [ ! -d "${INSTALL_PATH}" ]; then
+    fancy_print 1 "The installation path '${INSTALL_PATH}' does not exist. Please create it first with: mkdir -p ${INSTALL_PATH}"
+    exit 1
+fi
+
 # Check all required utilities are available
 require curl
 require tar
@@ -197,7 +203,16 @@ fancy_print 0 "Done...\n"
 
 # Install
 fancy_print 0 "Step 3: Installing: ${BINARY_NAME} in path ${INSTALL_PATH}"
-install "${BINARY}" "${INSTALL_PATH}/" 2> /dev/null || sudo install "${BINARY}" "${INSTALL_PATH}/"
+if ! install "${BINARY}" "${INSTALL_PATH}/" 2>/tmp/chainloop_install_err; then
+    fancy_print 2 "Install without sudo failed, trying with sudo..."
+    if ! sudo install "${BINARY}" "${INSTALL_PATH}/"; then
+        fancy_print 1 "Failed to install '${BINARY_NAME}' to '${INSTALL_PATH}/'. Please check permissions."
+        cat /tmp/chainloop_install_err 2>/dev/null
+        rm -f /tmp/chainloop_install_err
+        exit 1
+    fi
+fi
+rm -f /tmp/chainloop_install_err
 
 # Remove the compressed file
 fancy_print 0 "Step 4: Cleanup"
